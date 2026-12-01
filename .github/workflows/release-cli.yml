@@ -48,7 +48,9 @@ jobs:
           assert package['license'] == 'MIT OR Apache-2.0'
           assert package['publish'] == ['crates-io']
           PY
-          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          commit=$(git rev-parse HEAD)
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          printf 'Release tag: `%s`\n\nCLI commit: `%s`\n' "$RELEASE_TAG" "$commit" >> "$GITHUB_STEP_SUMMARY"
 
   verify:
     needs: validate
