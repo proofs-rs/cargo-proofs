@@ -2,10 +2,9 @@
 
 The CLI lives at the root of this repository. The
 [existing crate](https://crates.io/crates/cargo-proofs) keeps its name, owners,
-published versions, and install command. The initial split has CI only.
-The proposed release workflow lives in `.github/templates/release-cli.yml`
-and must not be activated until the cutover gates below pass. It does not
-deploy the service. Versions already on crates.io cannot be overwritten.
+published versions, and install command. `.github/workflows/release-cli.yml`
+publishes through crates.io Trusted Publishing after the cutover gates below
+pass. Versions already on crates.io cannot be overwritten.
 
 ## One-time cutover
 
@@ -17,21 +16,18 @@ deploy the service. Versions already on crates.io cannot be overwritten.
    self-review, and restrict deployment refs to approved release tags and the
    main branch (for manual retry). Protect release tags against unreviewed
    creation, deletion, and movement. Never enable publication without a
-   working environment gate. Then set the environment variable
-   `CARGO_PROOFS_TRUSTED_PUBLISHING_ENABLED=true` in GitHub Actions settings for
-   that environment, not at repository scope.
+   working environment gate.
 3. In the crate's Trusted Publishing settings add owner `proofs-rs`,
    repository `cargo-proofs`, workflow filename `release-cli.yml`, environment
    `crates-io`. Confirm the organization/repository and workflow are the
    intended ones; remove the old publisher when retiring the old workflow.
    This existing crate does not need another API token or bootstrap release.
    See [crates.io Trusted Publishing](https://crates.io/docs/trusted-publishing).
-4. Change public documentation links and service checkout/CI to use the new
-   repository. Once the exact-commit ingestion gate below passes and the
-   environment and publisher are configured, review and install the template
-   as `.github/workflows/release-cli.yml` in a separate PR. Verify the first
-   new publication with OIDC; dry runs do not exercise Trusted Publishing.
-   Public package metadata changes with the next actual version.
+4. Verify the exact CLI commit through the service compatibility gate below.
+   Once the environment and publisher are configured, set the environment
+   variable `CARGO_PROOFS_TRUSTED_PUBLISHING_ENABLED=true` on `crates-io`.
+   Verify the first new publication with OIDC. Dry runs do not exercise
+   Trusted Publishing. Public package metadata changes with the next version.
 
 ## Generated artifacts and compatibility
 
@@ -65,7 +61,9 @@ production compatibility.
 2. Merge after checks. Run the service compatibility gate for this exact
    commit. Ensure the version is not already published.
 3. With release approval, tag the validated main commit and push the tag:
-   `git tag -a cargo-proofs-vX.Y.Z -m 'cargo-proofs X.Y.Z'`.
+   `git tag -a cargo-proofs-vX.Y.Z -m 'cargo-proofs X.Y.Z'`. If the tagged
+   commit predates this workflow, start the workflow on `main` with the
+   existing tag using Run workflow.
 4. The workflow revalidates tag/version, main ancestry, license, CLI/Lean
    tests, preview, and package dry-run. The protected environment reviewer
    matches the private compatibility evidence and allows the OIDC publication.
